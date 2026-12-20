@@ -41,7 +41,16 @@ jobs:
           devices = json.load(sys.stdin)["devices"]
           print(next(d["udid"] for runtime, ds in devices.items() if "iOS" in runtime
                      for d in ds if d["name"].startswith("iPhone")))')
-          xcodebuild test -scheme Pontive -destination "id=$DEVICE" -quiet
+          xcodebuild test -scheme Pontive -destination "id=$DEVICE" -resultBundlePath ios.xcresult -quiet
+          # -quiet hides Swift Testing's results, and a run of no tests exits 0:
+          # read the counts from the result bundle and fail unless tests ran.
+          xcrun xcresulttool get test-results summary --path ios.xcresult > ios-summary.json
+          python3 - <<'EOF'
+          import json
+          s = json.load(open("ios-summary.json"))
+          print(f'{s["totalTestCount"]} tests on iOS: {s["passedTests"]} passed, {s["failedTests"]} failed, {s["skippedTests"]} skipped')
+          assert s["totalTestCount"] > 0 and s["failedTests"] == 0 and s["result"] == "Passed", s
+          EOF
 
       - name: Build for visionOS
         run: xcodebuild build -scheme Pontive -destination 'generic/platform=visionOS Simulator' -quiet

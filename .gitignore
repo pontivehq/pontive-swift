@@ -2,3 +2,5 @@
 .swiftpm/
 *.xcodeproj/xcuserdata/
 .DS_Store
+ios.xcresult/
+ios-summary.json
