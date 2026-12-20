@@ -68,6 +68,13 @@ struct PrimitivesTests {
         #expect(request.url.absoluteString.contains("ada%2Btest"))
     }
 
+    @Test("An error's localizedDescription is its own message")
+    func localizedDescription() {
+        let error: Error = CredentialsError.sessionExpired
+        #expect(error.localizedDescription == CredentialsError.sessionExpired.description)
+        #expect(!error.localizedDescription.contains("operation couldn"))
+    }
+
     @Test("openid is always asked for")
     func openidAlways() {
         let configuration = Configuration(issuer: URL(string: "https://i.test")!, clientID: "c",

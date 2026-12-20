@@ -1,7 +1,12 @@
 import Foundation
 
 /// Every error the SDK throws conforms to `PontiveError` (pontive-spec 64 §3.9).
-public protocol PontiveError: Error, Sendable, CustomStringConvertible {}
+/// Its `localizedDescription` is its `description`, so an app can show it.
+public protocol PontiveError: LocalizedError, Sendable, CustomStringConvertible {}
+
+extension PontiveError {
+    public var errorDescription: String? { description }
+}
 
 /// The browser leg of sign-in or sign-out.
 public enum WebAuthError: PontiveError, Equatable {
