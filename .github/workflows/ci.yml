@@ -1,0 +1,47 @@
+name: ci
+
+# Builds with warnings as errors, then runs the tests on macOS and on an iOS
+# simulator, and builds for visionOS. One job, so the required status check is
+# exactly `check`.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build (warnings are errors)
+        run: swift build -Xswiftc -warnings-as-errors
+
+      - name: Tests on macOS
+        run: swift test
+
+      - name: Tests on an iOS simulator
+        run: |
+          # The runner's simulators change with its image: take the first available iPhone.
+          DEVICE=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime, ds in devices.items() if "iOS" in runtime
+                     for d in ds if d["name"].startswith("iPhone")))')
+          xcodebuild test -scheme Pontive -destination "id=$DEVICE" -quiet
+
+      - name: Build for visionOS
+        run: xcodebuild build -scheme Pontive -destination 'generic/platform=visionOS Simulator' -quiet
